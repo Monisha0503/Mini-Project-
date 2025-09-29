@@ -1,0 +1,107 @@
+here#include <iostream>
+#include <fstream>
+#include <iomanip>
+using namespace std;
+
+class BankAccount {
+    int accno;
+    char name[50];
+    double balance;
+
+public:
+    void createAccount() {
+        cout << "Enter Account Number: ";
+        cin >> accno;
+        cin.ignore();
+        cout << "Enter Name: ";
+        cin.getline(name, 50);
+        cout << "Enter Initial Balance: ";
+        cin >> balance;
+    }
+
+    void showAccount() const {
+        cout << setw(10) << accno << setw(20) << name
+             << setw(10) << balance << endl;
+    }
+
+    int getAccNo() const { return accno; }
+    double getBalance() const { return balance; }
+
+    void deposit(double amt) { balance += amt; }
+    void withdraw(double amt) {
+        if (amt <= balance)
+            balance -= amt;
+        else
+            cout << "Insufficient balance!\n";
+    }
+};
+
+
+void writeAccount() {
+    BankAccount acc;
+    ofstream outFile("bank.dat", ios::binary | ios::app);
+    acc.createAccount();
+    outFile.write(reinterpret_cast<char*>(&acc), sizeof(BankAccount));
+    outFile.close();
+    cout << "Account created successfully!\n";
+}
+
+void displayAll() {
+    BankAccount acc;
+    ifstream inFile("bank.dat", ios::binary);
+    if (!inFile) { cout << "File not found!\n"; return; }
+
+    cout << setw(10) << "AccNo" << setw(20) << "Name" << setw(10) << "Balance\n";
+    while (inFile.read(reinterpret_cast<char*>(&acc), sizeof(BankAccount))) {
+        acc.showAccount();
+    }
+    inFile.close();
+}
+
+void depositWithdraw(int n, int option) {
+    BankAccount acc;
+    fstream file("bank.dat", ios::binary | ios::in | ios::out);
+    if (!file) { cout << "File not found!\n"; return; }
+
+    bool found = false;
+    while (file.read(reinterpret_cast<char*>(&acc), sizeof(BankAccount))) {
+        if (acc.getAccNo() == n) {
+            if (option == 1) { 
+                double amt; cout << "Enter amount to deposit: "; cin >> amt;
+                acc.deposit(amt);
+            } else { 
+                double amt; cout << "Enter amount to withdraw: "; cin >> amt;
+                acc.withdraw(amt);
+            }
+            int pos = -1 * sizeof(acc);
+            file.seekp(pos, ios::cur);
+            file.write(reinterpret_cast<char*>(&acc), sizeof(BankAccount));
+            cout << "Transaction done!\n";
+            found = true;
+            break;
+        }
+    }
+    if (!found) cout << "Account not found!\n";
+    file.close();
+}
+
+
+int main() {
+    int choice, num;
+    do {
+        cout << "\n*** Bank Account Management ***\n";
+        cout << "1. Create Account\n2. Display All Accounts\n3. Deposit\n4. Withdraw\n5. Exit\n";
+        cout << "Enter your choice: ";
+        cin >> choice;
+
+        switch (choice) {
+            case 1: writeAccount(); break;
+            case 2: displayAll(); break;
+            case 3: cout << "Enter Account No: "; cin >> num; depositWithdraw(num, 1); break;
+            case 4: cout << "Enter Account No: "; cin >> num; depositWithdraw(num, 2); break;
+            case 5: cout << "Exiting...\n"; break;
+            default: cout << "Invalid choice!\n";
+        }
+    } while (choice != 5);
+    return 0;
+}
